@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Out-the-Door — Car Deal Comparator</title>
+<style>
+  :root{
+    --bay:#1b2026;--bay-2:#232a32;--paper:#f3efe6;--paper-2:#fbf9f4;--ink:#16191d;
+    --line:#cfc8b8;--amber:#f5a623;--amber-deep:#c97e0a;--signal:#3fae6b;--signal-deep:#247d49;
+    --muted:#8a8378;--danger:#c2502f;--star:#e8a13a;--heart:#d84c4c;--radius:4px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bay);color:var(--ink);line-height:1.45;padding:clamp(12px,3vw,40px)}
+  a{color:inherit}
+  .wrap{max-width:1320px;margin:0 auto}
+
+  header{border-bottom:2px solid var(--amber);padding-bottom:18px;margin-bottom:6px}
+  .eyebrow{font-family:"Roboto Mono",monospace;letter-spacing:.32em;text-transform:uppercase;font-size:11px;color:var(--amber);font-weight:500}
+  h1{font-family:"Archivo","Arial Narrow",sans-serif;font-weight:800;letter-spacing:-.02em;font-size:clamp(28px,5vw,46px);color:var(--paper);line-height:1.02;margin:6px 0 4px;text-transform:uppercase}
+  .sub{color:#9aa3ad;font-size:14px;max-width:64ch}
+  .sub b{color:var(--amber)}
+
+  .terms{background:var(--bay-2);border:1px solid #313a44;border-radius:var(--radius);padding:16px 18px;margin:20px 0 26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 22px}
+  .terms-title{grid-column:1/-1;font-family:"Roboto Mono",monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#7d8893;display:flex;align-items:center;gap:8px}
+  .terms-title::before{content:"";width:7px;height:7px;background:var(--signal);border-radius:50%;display:inline-block}
+  .field label{display:block;font-size:11px;color:#9aa3ad;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;font-weight:600}
+  .field .hint{color:#6c7681;text-transform:none;letter-spacing:0;font-weight:400;font-size:10px}
+  .input-money{position:relative}
+  .input-money::before{content:"$";position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-family:"Roboto Mono",monospace;font-size:14px}
+  .input-money.pct::before{content:"%";left:auto;right:10px}
+  input[type=text]{width:100%;background:#11161b;border:1px solid #39434e;color:var(--paper);font-family:"Roboto Mono",monospace;font-size:15px;padding:9px 10px 9px 22px;border-radius:var(--radius);transition:border-color .15s,box-shadow .15s}
+  .input-money.pct input{padding:9px 24px 9px 10px}
+  input[type=text]:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 2px rgba(245,166,35,.18)}
+
+  /* browse controls */
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+  .chip{background:var(--bay-2,#232a32);border:1px solid #39434e;color:#aeb6bf;font-family:"Roboto Mono",monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:7px 13px;border-radius:100px;cursor:pointer;transition:all .15s}
+  .chip:hover{border-color:var(--amber);color:#f3efe6}
+  .chip.on{background:var(--amber);border-color:var(--amber);color:#1b2026;font-weight:700}
+  .chip.favchip.on{background:var(--heart);border-color:var(--heart);color:#fff}
+  .sortwrap{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .sortwrap label{font-family:"Roboto Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7d8893}
+  .sortwrap select{background:var(--bay-2,#232a32);border:1px solid #39434e;color:#f3efe6;font-family:"Roboto Mono",monospace;font-size:12px;padding:6px 10px;border-radius:6px;cursor:pointer}
+  .sortwrap select:focus{outline:none;border-color:var(--amber)}
+  .favbar{display:flex;align-items:center;gap:11px;flex-wrap:wrap;background:var(--bay-2,#232a32);border:1px solid #313a44;border-radius:6px;padding:9px 13px;margin:0 0 18px}
+  .favbar .fc{font-family:"Archivo",sans-serif;font-weight:800;font-size:14px;color:#f3efe6;white-space:nowrap}
+  .favbar .fc .h{color:var(--heart)}
+  .favbar .fnames{flex:1;min-width:120px;color:#aeb6bf;font-size:12px;line-height:1.4}
+  .favbar .fnames b{color:var(--amber)}
+  .favbar .fnames .empty{color:#7d8893;font-style:italic}
+  .favbar button{background:none;border:1px solid #4a5560;color:#aeb6bf;font-family:"Roboto Mono",monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:6px 11px;border-radius:6px;cursor:pointer;transition:all .15s;white-space:nowrap}
+  .favbar button:hover{border-color:var(--amber);color:#f3efe6}
+  .favbar button.clr:hover{border-color:var(--heart);color:#f0b4b4}
+  .favbar .copied{color:#3fae6b!important;border-color:#3fae6b!important}
+  .fav{flex-shrink:0;width:28px;height:28px;border:none;border-radius:50%;background:rgba(255,255,255,.10);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .12s,background .12s}
+  .fav:hover{transform:scale(1.12);background:rgba(255,255,255,.18)}
+  .fav svg{width:16px;height:16px}
+  .fav .fill{fill:none;stroke:#8a939d;stroke-width:2}
+  .car.fav-on{outline:2px solid var(--heart);outline-offset:-2px}
+  .car.fav-on .fav{background:rgba(216,76,76,.18)}
+  .car.fav-on .fav .fill{fill:var(--heart);stroke:var(--heart)}
+  .emptyState{grid-column:1/-1;text-align:center;color:#7d8893;font-family:"Roboto Mono",monospace;font-size:13px;padding:36px 0;border:1px dashed #39434e;border-radius:6px}
+  .cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(258px,1fr));gap:16px}
+  .car{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;position:relative;transition:box-shadow .18s ease}
+  .car.best{border-color:var(--signal);box-shadow:0 0 0 2px var(--signal),0 12px 30px -12px rgba(63,174,107,.5)}
+  .stamp{position:absolute;top:14px;right:-34px;background:var(--signal-deep);color:#fff;font-family:"Roboto Mono",monospace;font-size:10px;letter-spacing:.18em;padding:4px 40px;transform:rotate(38deg);text-transform:uppercase;display:none;z-index:3;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  .car.best .stamp{display:block}
+
+  .car-top{background:var(--bay-2);padding:11px 13px 12px}
+  .car-head{display:flex;align-items:center;gap:9px}
+  .glyph{flex-shrink:0;width:34px;height:24px}
+  .car-head input{background:transparent;border:none;border-bottom:1px dashed #4a5560;color:var(--paper);font-family:"Archivo",sans-serif;font-weight:700;font-size:16px;padding:2px 0;width:100%;letter-spacing:-.01em}
+  .car-head input:focus{outline:none;border-bottom-color:var(--amber)}
+  .car-head input::placeholder{color:#5e6975}
+  .del{background:none;border:none;color:#6c7681;cursor:pointer;font-size:18px;line-height:1;padding:2px 4px;flex-shrink:0;border-radius:3px;transition:color .15s,background .15s}
+  .del:hover{color:var(--danger);background:rgba(194,80,47,.12)}
+
+  .dealer{margin-top:9px;display:flex;flex-direction:column;gap:4px}
+  .ratings{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+  .rate{display:grid;grid-template-columns:46px auto 1fr;align-items:baseline;gap:8px}
+  .rate .rk{font-family:"Roboto Mono",monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#7d8893}
+  .rate .val{font-family:"Roboto Mono",monospace;font-weight:700;font-size:15px;color:var(--paper);line-height:1}
+  .rate .val small{font-size:.6em;color:#7d8893;font-weight:400}
+  .rate .val.pending{color:#7d8893}
+  .rate .val2{font-size:12.5px;color:var(--paper);font-family:"Roboto Mono",monospace;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+  .rate .val2 .glyphs{letter-spacing:.5px;font-size:11px}
+  .rate .val2 .filled{color:var(--star)}
+  .rate .val2 .empty{color:#454f59}
+  .rate .src{font-size:10.5px;color:#8a939d;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rate a.src{text-decoration:none}
+  .rate a.src:hover{color:var(--amber);text-decoration:underline}
+  .stars{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#aeb6bf;font-family:"Roboto Mono",monospace}
+  .stars .glyphs{letter-spacing:1px;font-size:12px}
+  .stars .filled{color:var(--star)}
+  .stars .empty{color:#454f59}
+  .stars .ct{color:#727c86}
+  .dealer .name{font-size:12px;color:#cdd3da;font-weight:600;text-decoration:none}
+  .dealer .name:hover{color:var(--amber);text-decoration:underline}
+  .links{display:flex;gap:12px;flex-wrap:wrap;margin-top:1px}
+  .links a{font-family:"Roboto Mono",monospace;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--amber);text-decoration:none;display:inline-flex;align-items:center;gap:3px}
+  .links a:hover{text-decoration:underline}
+  .links a .ar{font-size:9px;opacity:.8}
+
+  /* ---- offer toggle (signature of this version) ---- */
+  .offers{margin:13px 0 2px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--paper-2)}
+  .offers-cap{font-family:"Roboto Mono",monospace;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#9b9482;padding:7px 11px 5px;display:flex;justify-content:space-between;align-items:center}
+  .offers-cap .pick{color:var(--amber-deep)}
+  .offer{display:flex;align-items:center;gap:10px;padding:9px 11px;cursor:pointer;border-top:1px solid var(--line);transition:background .12s;position:relative}
+  .offer:hover{background:#f1ece0}
+  .offer.on{background:#fff;box-shadow:inset 3px 0 0 var(--amber)}
+  .offer .radio{width:15px;height:15px;border-radius:50%;border:2px solid #b9b1a0;flex-shrink:0;position:relative;transition:border-color .12s}
+  .offer.on .radio{border-color:var(--amber-deep)}
+  .offer.on .radio::after{content:"";position:absolute;inset:2.5px;border-radius:50%;background:var(--amber-deep)}
+  .offer .meta{flex:1;min-width:0}
+  .offer .lbl{font-weight:700;font-size:13px;color:var(--ink);letter-spacing:-.01em;line-height:1.2}
+  .offer .terms{font-family:"Roboto Mono",monospace;font-size:10.5px;color:#8a8270;margin-top:1px}
+  .offer .oop{text-align:right;flex-shrink:0}
+  .offer .oop .amt{font-family:"Roboto Mono",monospace;font-weight:700;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1}
+  .offer .oop .tag{font-family:"Roboto Mono",monospace;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+  .offer .oop .tag.best{color:var(--signal-deep);font-weight:700}
+  .offer .oop .tag.delta{color:#b06a4e}
+  .offer .oop .tag.lbl{color:#9b9482}
+  .offer-actions{display:flex;gap:14px;padding:8px 11px;border-top:1px solid var(--line)}
+  .offer-actions button{background:none;border:none;cursor:pointer;font-family:"Roboto Mono",monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#9b8a5e;padding:0;transition:color .12s}
+  .offer-actions button:hover{color:var(--amber-deep);text-decoration:underline}
+  .offer-actions button.rm:hover{color:var(--danger)}
+
+  .car-body{padding:14px;display:flex;flex-direction:column;gap:11px}
+  .car-body .field label{color:#5d574a}
+  .car-body .field .hint{color:#9b9482}
+  .car-body input[type=text]{background:var(--paper-2);border:1px solid var(--line);color:var(--ink)}
+  .car-body .input-money::before,.car-body .input-money.pct::before{color:#9b9482}
+  .car-body input[type=text]:focus{border-color:var(--amber-deep);box-shadow:0 0 0 2px rgba(201,126,10,.16)}
+  .editing-note{font-size:10px;color:#9b9482;font-family:"Roboto Mono",monospace;letter-spacing:.03em;margin-top:-4px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+  .readout{margin-top:2px;background:var(--bay);border-radius:var(--radius);padding:13px 14px 14px}
+  .readout .otd-label{font-family:"Roboto Mono",monospace;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--amber);margin-bottom:3px}
+  .readout .otd{font-family:"Roboto Mono",monospace;font-weight:700;font-size:clamp(24px,4.4vw,30px);color:var(--paper);letter-spacing:.01em;line-height:1;font-variant-numeric:tabular-nums}
+  .readout .otd .cents{color:#7d8893;font-size:.62em}
+  .lines{margin-top:11px;display:flex;flex-direction:column;gap:5px}
+  .lines .ln{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:#aeb6bf;gap:8px}
+  .lines .ln span:last-child{font-family:"Roboto Mono",monospace;color:var(--paper);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .lines .ln.em span:last-child{color:var(--amber);font-weight:600}
+  .lines .ln.save span:last-child{color:var(--signal)}
+  .lines .divider{height:1px;background:#313a44;margin:3px 0}
+  .lines .ln.tot{font-size:13px;color:var(--paper);font-weight:600;padding-top:1px}
+  .lines .ln.tot span:last-child{color:var(--paper);font-size:14px}
+
+  .add-car{border:1.5px dashed #3a444f;background:transparent;color:#8a939d;border-radius:var(--radius);min-height:120px;cursor:pointer;font-family:"Roboto Mono",monospace;font-size:13px;letter-spacing:.08em;display:flex;align-items:center;justify-content:center;gap:8px;transition:border-color .15s,color .15s,background .15s;text-transform:uppercase}
+  .add-car:hover{border-color:var(--amber);color:var(--amber);background:rgba(245,166,35,.05)}
+  .add-car .plus{font-size:22px;line-height:1}
+
+  .compare{margin-top:30px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .compare-head{background:var(--bay-2);padding:14px 18px;border-bottom:1px solid #313a44}
+  .compare-head .ttl{font-family:"Archivo",sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;color:var(--paper);font-size:18px}
+  .compare-head .dek{color:#9aa3ad;font-size:12.5px;margin-top:2px}
+  .compare-head .dek b{color:var(--amber)}
+  .ctable-scroll{overflow-x:auto}
+  table.cmp{border-collapse:collapse;width:100%;min-width:680px;font-size:13px}
+  table.cmp th,table.cmp td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}
+  table.cmp thead th{font-family:"Roboto Mono",monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#6f6857;background:var(--paper-2)}
+  table.cmp thead th.you{color:var(--ink);background:#e7e0d0}
+  table.cmp tbody th{font-weight:600;color:#5d574a;font-size:12px;white-space:nowrap}
+  table.cmp td{color:var(--ink);font-variant-numeric:tabular-nums}
+  table.cmp td.you{background:#efe9da;font-weight:600}
+  table.cmp td .good{color:var(--signal-deep);font-weight:600}
+  table.cmp tbody tr:last-child th,table.cmp tbody tr:last-child td{border-bottom:none}
+  .cmp-note{padding:13px 18px;background:var(--paper-2);border-top:1px solid var(--line);font-size:12px;color:#6c6557;line-height:1.6}
+  .cmp-note b{color:var(--ink)}
+
+  footer{margin-top:30px;border-top:1px solid #313a44;padding-top:18px;color:#7d8893;font-size:12px;line-height:1.6}
+  footer b{color:#aeb6bf}
+  footer .note-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 26px;margin-top:6px}
+  footer .k{font-family:"Roboto Mono",monospace;color:var(--amber);font-size:11px;letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:2px}
+
+  @media (max-width:540px){.row2{grid-template-columns:1fr}.terms{grid-template-columns:1fr 1fr}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Build sheet · what you actually pay</div>
+    <h1>Out-the-Door</h1>
+    <p class="sub">Type the real quote, see true out-the-door cost and dollars out of pocket — side by side. When a car has rival offers (<b>cash back vs. 0% APR</b>), both show their own out-of-pocket at once so the cheaper one is obvious. Texas tax (flat 6.25%, trade <i>and</i> rebate deducted) is built in. Every number is editable.</p>
+  </header>
+
+  <div class="terms">
+    <div class="terms-title">Shared terms — same for every car</div>
+    <div class="field"><label>Trade-in value <span class="hint">(Atlas)</span></label><div class="input-money"><input type="text" id="tradeVal" inputmode="numeric" value="11,000"></div></div>
+    <div class="field"><label>Still owed on trade <span class="hint">(payoff)</span></label><div class="input-money"><input type="text" id="tradePayoff" inputmode="numeric" value="0"></div></div>
+    <div class="field"><label>Cash down <span class="hint">(your money)</span></label><div class="input-money"><input type="text" id="cashDown" inputmode="numeric" value="3,000"></div></div>
+    <div class="field"><label>Tax rate <span class="hint">(TX = 6.25)</span></label><div class="input-money pct"><input type="text" id="taxRate" inputmode="decimal" value="6.25"></div></div>
+    <div class="field"><label>Title / reg / fees <span class="hint">(not taxed)</span></label><div class="input-money"><input type="text" id="govFees" inputmode="numeric" value="250"></div></div>
+  </div>
+
+  <div class="controls">
+    <div class="chip on" data-filter="all">All</div>
+    <div class="chip" data-filter="3row">3-row</div>
+    <div class="chip" data-filter="compact">Compact</div>
+    <div class="chip" data-filter="under35">Under $35k</div>
+    <div class="chip" data-filter="toprated">Top rated</div>
+    <div class="chip favchip" data-filter="favs">♥ Favorites</div>
+    <div class="sortwrap">
+      <label for="sortSel">Sort</label>
+      <select id="sortSel">
+        <option value="oop">Cheapest out-of-pocket</option>
+        <option value="score">Best rated</option>
+        <option value="priceAsc">Price: low to high</option>
+        <option value="priceDesc">Price: high to low</option>
+        <option value="size">Biggest first</option>
+      </select>
+    </div>
+  </div>
+  <div class="favbar">
+    <span class="fc"><span class="h">♥</span> <span id="favCount">0</span> favorited</span>
+    <span class="fnames" id="favNames"><span class="empty">tap a ♥ on any card to shortlist it</span></span>
+    <button id="favCopy">Copy picks</button>
+    <button class="clr" id="favClear">Clear</button>
+    <button id="resetAll" title="Wipe saved edits and restore the seeded July 2026 data">Reset data</button>
+  </div>
+  <div class="cars" id="cars"></div>
+
+  <div class="compare">
+    <div class="compare-head">
+      <div class="ttl">Vs. your 2018 Atlas</div>
+      <div class="dek">Your Atlas is a <b>midsize 3-row</b>. A new VW Atlas is the only true size-for-size match; the Santa Fe, Sorento, and Outlander keep a third row in a smaller body; the rest are compacts — a real size step down traded for efficiency and price. All carry current top safety ratings except the just-redesigned RAV4, which is too new to be rated. <b>This table follows the filter above</b> — pick "3-row" and only those columns remain.</div>
+    </div>
+    <div class="ctable-scroll">
+      <table class="cmp">
+        <thead><tr><th>Spec</th><th class="you">2018 Atlas (yours)</th><th>Honda CR-V</th><th>Hyundai Santa Fe</th><th>Chevy Equinox</th><th>Mitsu Outlander</th><th>Kia Sorento</th><th>Toyota RAV4</th><th>Hyundai Tucson</th><th>VW Atlas (new)</th><th>Subaru Forester</th><th>Subaru Ascent</th><th>VW Tiguan</th><th>Mazda CX-50</th><th>Nissan Rogue</th><th>Jeep Grand Cherokee</th><th>BMW X1</th></tr></thead>
+        <tbody>
+          <tr><th>Class / seats</th><td class="you">Midsize · 3-row · 7</td><td>Compact · 2-row · 5</td><td>Midsize · 2–3 row · 5–7</td><td>Compact · 2-row · 5</td><td>Compact+ · 3-row · 7</td><td>Midsize · 3-row · 7</td><td>Compact · 2-row · 5</td><td>Compact · 2-row · 5</td><td>Midsize · 3-row · 7</td><td>Compact · 2-row · 5</td><td>Midsize · 3-row · 7–8</td><td>Compact · 2-row · 5</td><td>Compact · 2-row · 5</td><td>Compact · 2-row · 5</td><td>Midsize · 2-row · 5</td><td>Subcompact lux · 5</td></tr>
+          <tr><th>Length</th><td class="you">198 in</td><td>185 in</td><td>190 in</td><td>189 in</td><td>185 in</td><td>190 in</td><td>184 in</td><td>182 in</td><td>201 in</td><td>183 in</td><td>196.9 in</td><td>186.1 in</td><td>185.8 in</td><td>183.0 in</td><td>193.5 in</td><td>177.2 in</td></tr>
+          <tr><th>Max cargo</th><td class="you">96.8 cu ft</td><td>76.5 cu ft</td><td>~79 cu ft</td><td>~63 cu ft</td><td>79.7 cu ft</td><td>75.5 cu ft</td><td>~69.8 cu ft</td><td>74.8 cu ft</td><td>96.6 cu ft</td><td>74.4 cu ft</td><td>86.5 cu ft</td><td>69.8 cu ft</td><td>56.3 cu ft</td><td>74.1 cu ft</td><td>70.8 cu ft</td><td>57.2 cu ft</td></tr>
+          <tr><th>Engine</th><td class="you">3.6L V6 · 276 hp</td><td>1.5L turbo · 190 hp</td><td>2.5L turbo · 277 hp</td><td>1.5L turbo · 175 hp</td><td>2.5L · 181 hp</td><td>2.5L · 191 hp</td><td>2.5L hybrid · 226 hp</td><td>2.5L · 187 hp</td><td>2.0T · 269 hp</td><td>2.5L AWD · 180 hp</td><td>2.4L turbo AWD · 260 hp</td><td>2.0L turbo · 201 hp</td><td>2.5L AWD · 187 hp</td><td>1.5L turbo · 201 hp</td><td>3.6L V6 · 293 hp</td><td>2.0L turbo AWD · 241 hp</td></tr>
+          <tr><th>MPG (city/hwy)</th><td class="you">~17 / 23</td><td><span class="good">28 / 34</span></td><td>20 / 29</td><td>24 / 30</td><td>24 / 31</td><td>20 / 29</td><td><span class="good">47 / 40</span></td><td>25 / 32</td><td>20 / 27</td><td>26 / 33</td><td>19 / 26</td><td>26 / 34</td><td>24 / 30</td><td>30 / 37</td><td>19 / 26</td><td>25 / 34</td></tr>
+          <tr><th>Safety (current)</th><td class="you">TSP · 5★ (2018)</td><td>TSP · 5★</td><td><span class="good">TSP+ · 5★</span></td><td>TSP · 5★</td><td><span class="good">TSP+ · 5★</span></td><td><span class="good">TSP+ · 5★</span></td><td>New—pending</td><td><span class="good">TSP+ · 5★</span></td><td>TSP · 5★</td><td><span class="good">TSP+ · 5★</span></td><td>TSP · 5★</td><td>TSP · 5★</td><td><span class="good">TSP+ · 5★</span></td><td>5★ NHTSA</td><td>5★ NHTSA</td><td>TSP</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cmp-note"><b>Reading it (July 2026 deals):</b> true same-size replacements → <b>VW Atlas</b> (now <b>0% for 60 mo</b>) or <b>Subaru Ascent</b> (standard AWD, 1.9%/72 + $500), both 3-row and ~$40k, over budget. Best size-for-money with a usable third row → <b>Santa Fe</b> or <b>Kia Sorento</b> (~$33k, each offering low-APR <i>or</i> $2,750 cash). Cheapest 3-row → <b>Outlander</b> (2.99%/60). Best economy → <b>Toyota RAV4</b> hybrid (4.99%, no incentives). Best value compact → <b>Tucson</b> (0.99%) or <b>Equinox</b> (0% for the holiday). Standard AWD → <b>Forester</b> (1.9%, but 36 mo only). Specs are base/common trims — confirm the exact trim on the window sticker.</div>
+  </div>
+
+  <footer>
+    <p style="margin-bottom:12px"><b>How the numbers work</b> — so you can trust them with a dealer in the room.</p>
+    <div class="note-grid">
+      <div><span class="k">The offer toggle</span> Pick the deal scenario in each card. Both compute live, so cash-back vs. 0% shows the real out-of-pocket gap. On most cars you take <b>one or the other</b>, never both.</div>
+      <div><span class="k">Rebate &amp; tax</span> In Texas a manufacturer rebate is a price cut — it lowers the taxable amount too, so $4,500 back also trims ~$280 of tax. That's why a rebate can beat 0%.</div>
+      <div><span class="k">Out-the-door</span> Price + dealer fees − rebate + sales tax + title/reg. The one number to demand from any dealer. Cash down and trade lower what you <b>finance</b>, not this.</div>
+      <div><span class="k">Out of pocket</span> Cash down + every monthly payment over the full term. The truest apples-to-apples ranking — it picks the green-stamped winner across cars and the BEST tag within a card.</div>
+    </div>
+    <p style="margin-top:14px;color:#6c7681">Each card shows three ratings: <b>US News</b> and <b>Edmunds</b> are two independent expert scores of the vehicle out of 10 (they often disagree — Edmunds grades harder, so a car strong on both is a genuine standout); <b>Dealer</b> is the local store's Google review average. "—" means that outlet hasn't rated the model yet. Prices/offers reflect <b>national July 2026 programs</b> (most expire ~July 6, re-checked July 1) — replace with your real dealer quotes. Caveats on the newest additions: the <b>Grand Cherokee's $7,500</b> is a maximum that varies by trim (its 0% alternative is broadly available — toggle to compare); the <b>Nissan Rogue</b> is seeded at a plain 6.49% because Nissan's offers are regional — pull the Katy-area number before judging it; the <b>BMW X1</b>, <b>Grand Cherokee</b>, <b>Atlas</b>, and <b>Ascent</b> all start over the $35k budget and are here as references. Your edits, favorites, and added cars now <b>save automatically in this browser</b> — the Reset data button restores the seeded July snapshot.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---- cars: each has fees (car-level) + one or more mutually-exclusive offers ----
+  var seed = [
+    {name:"Honda CR-V", fees:"399", active:0,
+     offers:[{price:"32,000",rebate:"0",apr:"3.49",term:"60"}],
+     dealer:"Katy Honda", rating:4.4, count:7709, mapsId:"ChIJb9AyVWYnQYYRiNpGMFKtQkQ",
+     inv:"https://www.katyhonda.com", photoQ:"2026 Honda CR-V", carScore:"8.9", carRank:"#3 compact", edScore:"7.5"},
+    {name:"Hyundai Santa Fe", fees:"399", active:0,
+     offers:[
+       {price:"33,500",rebate:"0",apr:"1.99",term:"60"},
+       {price:"33,500",rebate:"2,750",apr:"6.49",term:"60"}
+     ],
+     dealer:"Brookshire Hyundai", rating:4.7, count:2491, mapsId:"ChIJLYjxiiA7QYYRzuMfgDp6tDo",
+     inv:"https://www.google.com/search?q=Brookshire+Hyundai+Santa+Fe+inventory", photoQ:"2026 Hyundai Santa Fe", carScore:"9.3", carRank:"#2 midsize", edScore:"7.5"},
+    {name:"Chevy Equinox", fees:"399", active:0,
+     offers:[{price:"32,000",rebate:"0",apr:"0",term:"60"}],
+     dealer:"Westside Chevrolet", rating:4.3, count:3885, mapsId:"ChIJr1na5h0nQYYR0b0G3eStgy8",
+     inv:"https://www.google.com/search?q=Westside+Chevrolet+Equinox+inventory", photoQ:"2026 Chevrolet Equinox", carScore:"8.7", carRank:"#8 compact", edScore:"5.7"},
+    {name:"Mitsubishi Outlander", fees:"399", active:0,
+     offers:[{price:"33,000",rebate:"0",apr:"2.99",term:"60"}],
+     dealer:"Southwest Mitsubishi", rating:4.7, count:803, mapsId:"ChIJ-SGaMpAbQYYRfCexI7kwYes",
+     inv:"https://www.google.com/search?q=Southwest+Mitsubishi+Outlander+inventory", photoQ:"2026 Mitsubishi Outlander", carScore:"8.2", carRank:"#11 compact", edScore:"5.9"},
+    {name:"Kia Sorento", fees:"399", active:0,
+     offers:[
+       {price:"33,200",rebate:"0",apr:"0",term:"48"},
+       {price:"33,200",rebate:"2,750",apr:"6.49",term:"60"}
+     ],
+     dealer:"Westside Kia", rating:4.4, count:3545, mapsId:"ChIJB2bHcR4nQYYRjlzRIhkrs1k",
+     inv:"https://www.google.com/search?q=Westside+Kia+Sorento+inventory", photoQ:"2026 Kia Sorento", carScore:"8.8", carRank:"#10 midsize", edScore:"7.7"},
+    {name:"Toyota RAV4", fees:"399", active:0,
+     offers:[{price:"33,350",rebate:"0",apr:"4.99",term:"60"}],
+     dealer:"Toyota of Katy", rating:4.5, count:9761, mapsId:"ChIJI4DT9GgnQYYRx_Y5FwyCr20",
+     inv:"https://www.google.com/search?q=Toyota+of+Katy+RAV4+inventory", photoQ:"2026 Toyota RAV4", carScore:"—", carRank:"new · pending", edScore:"8.1"},
+    {name:"Hyundai Tucson", fees:"399", active:0,
+     offers:[{price:"31,300",rebate:"0",apr:"0.99",term:"60"}],
+     dealer:"West Houston Hyundai", rating:4.4, count:5277, mapsId:"ChIJaWTMERjZQIYRCwXjG3bQ9-g",
+     inv:"https://www.google.com/search?q=West+Houston+Hyundai+Tucson+inventory", photoQ:"2026 Hyundai Tucson", carScore:"9.3", carRank:"#1 compact", edScore:"7.8"},
+    {name:"VW Atlas (new)", fees:"399", active:0,
+     offers:[{price:"39,310",rebate:"0",apr:"0",term:"60"}],
+     dealer:"West Houston Volkswagen", rating:4.4, count:2549, mapsId:"ChIJq2pL7RjZQIYRZRe6tT43aus",
+     inv:"https://www.google.com/search?q=West+Houston+Volkswagen+Atlas+inventory", photoQ:"2026 Volkswagen Atlas", carScore:"8.8", carRank:"#10 midsize", edScore:"6.7"},
+    {name:"Subaru Forester", fees:"399", active:0,
+     offers:[{price:"31,445",rebate:"0",apr:"1.9",term:"36"}],
+     dealer:"West Houston Subaru", rating:4.4, count:1938, mapsId:"ChIJCz_xbxjZQIYRIh4CLXOXVpo",
+     inv:"https://www.google.com/search?q=West+Houston+Subaru+Forester+inventory", photoQ:"2026 Subaru Forester", carScore:"8.6", carRank:"#9 compact", edScore:"5.8"},
+    {name:"Subaru Ascent", fees:"399", active:0,
+     offers:[{price:"40,795",rebate:"500",apr:"1.9",term:"72"}],
+     dealer:"West Houston Subaru", rating:4.4, count:1938, mapsId:"ChIJCz_xbxjZQIYRIh4CLXOXVpo",
+     inv:"https://www.google.com/search?q=West+Houston+Subaru+Ascent+inventory", photoQ:"2026 Subaru Ascent", carScore:"8.6", carRank:"#16 midsize", edScore:"—"},
+    {name:"VW Tiguan", fees:"399", active:0,
+     offers:[
+       {price:"32,280",rebate:"0",apr:"1.9",term:"60"},
+       {price:"32,280",rebate:"2,500",apr:"6.49",term:"60"}
+     ],
+     dealer:"West Houston Volkswagen", rating:4.4, count:2549, mapsId:"ChIJq2pL7RjZQIYRZRe6tT43aus",
+     inv:"https://www.google.com/search?q=West+Houston+Volkswagen+Tiguan+inventory", photoQ:"2026 Volkswagen Tiguan", carScore:"8.9", carRank:"#4 compact", edScore:"7.8"},
+    {name:"Mazda CX-50", fees:"399", active:0,
+     offers:[{price:"31,445",rebate:"0",apr:"1.9",term:"60"}],
+     dealer:"Jeff Haas Mazda", rating:4.6, count:3657, mapsId:"ChIJSwX3XUDbQIYRFzSKIfh_MSY",
+     inv:"https://www.google.com/search?q=Jeff+Haas+Mazda+CX-50+inventory", photoQ:"2026 Mazda CX-50", carScore:"8.8", carRank:"#5 compact", edScore:"7.9"},
+    {name:"Nissan Rogue", fees:"399", active:0,
+     offers:[
+       {price:"29,490",rebate:"0",apr:"0",term:"60"},
+       {price:"29,490",rebate:"3,500",apr:"6.49",term:"60"}
+     ],
+     dealer:"Shottenkirk Nissan Katy", rating:4.5, count:4611, mapsId:"ChIJm21Spx8kQYYRyikjVFHX7lM",
+     inv:"https://www.google.com/search?q=Shottenkirk+Nissan+Katy+Rogue+inventory", photoQ:"2026 Nissan Rogue", carScore:"8.8", carRank:"#6 compact", edScore:"6.4"},
+    {name:"Jeep Grand Cherokee", fees:"399", active:0,
+     offers:[
+       {price:"40,410",rebate:"0",apr:"0",term:"60"},
+       {price:"40,410",rebate:"7,500",apr:"6.49",term:"60"}
+     ],
+     dealer:"AutoNation CDJR Katy", rating:4.1, count:5710, mapsId:"ChIJOSZNCWknQYYRdleIOfsndnM",
+     inv:"https://www.google.com/search?q=AutoNation+Chrysler+Dodge+Jeep+Katy+Grand+Cherokee+inventory", photoQ:"2026 Jeep Grand Cherokee", carScore:"9.0", carRank:"#5 midsize", edScore:"6.7"},
+    {name:"BMW X1", fees:"399", active:0,
+     offers:[{price:"43,200",rebate:"0",apr:"1.99",term:"60"}],
+     dealer:"BMW of West Houston", rating:4.6, count:7318, mapsId:"ChIJAQAANGInQYYRbAcV5reAeJo",
+     inv:"https://www.google.com/search?q=BMW+of+West+Houston+X1+inventory", photoQ:"2026 BMW X1", carScore:"8.5", carRank:"lux subcompact", edScore:"7.4"}
+  ];
+  var cars = seed.map(function(c,i){ c.id="c"+i; return c; });
+  var THREE_ROW={"Hyundai Santa Fe":true,"Mitsubishi Outlander":true,"Kia Sorento":true,"VW Atlas (new)":true,"Subaru Ascent":true};
+  cars.forEach(function(c){ c.threeRow=!!THREE_ROW[c.name]; });
+  var nextId = seed.length;
+  var carsEl = document.getElementById("cars");
+
+  var favs={}, filterMode="all", sortBy="oop", currentView=[];
+
+  function carScoreNum(c){ var n=parseFloat(c.carScore); return isFinite(n)?n:null; }
+  function activePrice(c){ return num(c.offers[c.active].price); }
+  function passesFilter(c){
+    if(filterMode==="all") return true;
+    if(filterMode==="3row") return !!c.threeRow;
+    if(filterMode==="compact") return !c.threeRow;
+    if(filterMode==="under35"){ var p=activePrice(c); return p>0 && p<35000; }
+    if(filterMode==="toprated"){ var sc=carScoreNum(c); return sc!=null && sc>=8.8; }
+    if(filterMode==="favs") return !!favs[c.id];
+    return true;
+  }
+  function buildView(s){
+    var list=cars.filter(passesFilter);
+    list.forEach(function(c){ var r=compute(c.offers[c.active],c.fees,s); c._oop=r.outOfPocket; c._price=activePrice(c); });
+    var big=function(v){ return v>0?v:Infinity; };
+    if(sortBy==="oop") list.sort(function(a,b){ return big(a._price&&a._oop)-big(b._price&&b._oop); });
+    else if(sortBy==="score") list.sort(function(a,b){ return (carScoreNum(b)||0)-(carScoreNum(a)||0); });
+    else if(sortBy==="priceAsc") list.sort(function(a,b){ return big(a._price)-big(b._price); });
+    else if(sortBy==="priceDesc") list.sort(function(a,b){ return b._price-a._price; });
+    else if(sortBy==="size") list.sort(function(a,b){ return (b.threeRow?1:0)-(a.threeRow?1:0); });
+    return list;
+  }
+  function bestIn(list){
+    var best=Infinity,bestId=null,priced=0;
+    list.forEach(function(c){ if(c._price>0){ priced++; if(c._oop<best){best=c._oop;bestId=c.id;} } });
+    return priced>1?bestId:null;
+  }
+
+  // comparison columns are in seed order (c0..c8); show/hide each per active filter
+  function applyCompareFilter(){
+    var tbl=document.querySelector("table.cmp"); if(!tbl) return;
+    var anyShown=false;
+    for(var k=0;k<15;k++){
+      var car=cars.filter(function(c){return c.id===("c"+k);})[0];
+      var show = car ? passesFilter(car) : false;
+      if(show) anyShown=true;
+      var ci=k+2; // 0=Spec, 1=Atlas(you), 2..=cars
+      for(var r=0;r<tbl.rows.length;r++){
+        var cell=tbl.rows[r].cells[ci];
+        if(cell) cell.style.display = show ? "" : "none";
+      }
+    }
+    var wrap=document.querySelector(".compare");
+    if(wrap) wrap.style.display = anyShown ? "" : "none";
+  }
+
+  function num(v){ if(v==null)return 0;var n=parseFloat(String(v).replace(/[^0-9.\-]/g,""));return isFinite(n)?n:0; }
+  function commaInt(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,","); }
+  function commas(n){ var neg=n<0;n=Math.abs(n);var p=n.toFixed(2).split(".");p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");return (neg?"-":"")+p[0]+"."+p[1]; }
+  function dollarsOnly(n){ var neg=n<0;n=Math.abs(Math.round(n));return (neg?"-$":"$")+commaInt(n); }
+  function money(n){ var b=commas(n).split(".");return '$'+b[0]+'<span class="cents">.'+b[1]+'</span>'; }
+  function trimNum(n){ return (Math.round(n*100)/100).toString(); }
+  function escapeAttr(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function enc(s){ return encodeURIComponent(String(s||"")); }
+
+  function shared(){
+    return {tradeVal:num(document.getElementById("tradeVal").value),
+            tradePayoff:num(document.getElementById("tradePayoff").value),
+            cashDown:num(document.getElementById("cashDown").value),
+            taxRate:num(document.getElementById("taxRate").value)/100,
+            govFees:num(document.getElementById("govFees").value)};
+  }
+
+  // --- persistence (works when opened as a local file in a normal browser; silently skipped elsewhere) ---
+  var STORE_KEY="otd-calc-v2";
+  function saveState(){
+    try{
+      var terms={};
+      ["tradeVal","tradePayoff","cashDown","taxRate","govFees"].forEach(function(id){terms[id]=document.getElementById(id).value;});
+      localStorage.setItem(STORE_KEY, JSON.stringify({cars:cars,favs:favs,terms:terms,filterMode:filterMode,sortBy:sortBy,nextId:nextId}));
+    }catch(e){}
+  }
+  function loadState(){
+    try{
+      var raw=localStorage.getItem(STORE_KEY); if(!raw) return;
+      var st=JSON.parse(raw); if(!st||!st.cars||!st.cars.length) return;
+      cars=st.cars; favs=st.favs||{}; nextId=st.nextId||cars.length;
+      filterMode=st.filterMode||"all"; sortBy=st.sortBy||"oop";
+      if(st.terms){ Object.keys(st.terms).forEach(function(id){var el=document.getElementById(id); if(el&&st.terms[id]!=null)el.value=st.terms[id];}); }
+      document.querySelectorAll(".chip").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-filter")===filterMode);});
+      var sel=document.getElementById("sortSel"); if(sel)sel.value=sortBy;
+    }catch(e){}
+  }
+  function clearState(){ try{localStorage.removeItem(STORE_KEY);}catch(e){} }
+
+  function compute(offer, fees, s){
+    var price=num(offer.price),rebate=num(offer.rebate),f=num(fees),apr=num(offer.apr)/100,term=Math.max(0,Math.round(num(offer.term)));
+    var taxable=Math.max(0,price+f-rebate-s.tradeVal);
+    var tax=taxable*s.taxRate;
+    var otd=price+f-rebate+tax+s.govFees;
+    var financed=otd-s.tradeVal-s.cashDown+s.tradePayoff; if(financed<0)financed=0;
+    var monthly,interest;
+    if(term<=0){monthly=financed;interest=0;}
+    else if(apr===0){monthly=financed/term;interest=0;}
+    else{var r=apr/12;monthly=financed*r/(1-Math.pow(1+r,-term));interest=monthly*term-financed;}
+    var outOfPocket=s.cashDown+(term>0?monthly*term:financed);
+    return {price:price,rebate:rebate,tax:tax,otd:otd,financed:financed,monthly:monthly,interest:interest,outOfPocket:outOfPocket,term:term};
+  }
+
+  function offerLabel(o){
+    var r=num(o.rebate),a=num(o.apr);
+    if(r>0) return "$"+commaInt(r)+" cash back";
+    if(a===0) return "0% APR";
+    return trimNum(a)+"% APR";
+  }
+  function offerTerms(o){
+    var a=num(o.apr),t=Math.round(num(o.term));
+    return (a===0?"0%":trimNum(a)+"%")+" · "+t+" mo";
+  }
+
+  function starGlyphs(rating){
+    var full=Math.floor(rating),half=(rating-full)>=0.25&&(rating-full)<0.75,plus=(rating-full)>=0.75;
+    var f=full+(plus?1:0),out="";
+    for(var i=0;i<5;i++){ if(i<f)out+='<span class="filled">★</span>'; else if(i===f&&half)out+='<span class="filled">⯪</span>'; else out+='<span class="empty">★</span>'; }
+    return out;
+  }
+
+  function dealerBlock(c){
+    if(!c.dealer){
+      var q=enc((c.name||"SUV")+" dealer Katy TX"),pq=enc((c.name||"SUV")+" 2026");
+      return '<div class="dealer"><div class="links">'+
+        '<a href="https://www.google.com/maps/search/?api=1&query='+q+'" target="_blank" rel="noopener">Find dealers<span class="ar">↗</span></a>'+
+        '<a href="https://www.google.com/search?tbm=isch&q='+pq+'" target="_blank" rel="noopener">Photos<span class="ar">↗</span></a></div></div>';
+    }
+    var maps="https://www.google.com/maps/search/?api=1&query="+enc(c.dealer)+"&query_place_id="+enc(c.mapsId);
+    var photos="https://www.google.com/search?tbm=isch&q="+enc(c.photoQ);
+    var carScore = c.carScore || "—";
+    var carRank = c.carRank || "";
+    var carValHtml = (carScore==="—")
+      ? '<span class="val pending">—</span>'
+      : '<span class="val">'+escapeAttr(carScore)+'<small>/10</small></span>';
+    var edScore = c.edScore || "—";
+    var edValHtml = (edScore==="—")
+      ? '<span class="val pending">—</span>'
+      : '<span class="val">'+escapeAttr(edScore)+'<small>/10</small></span>';
+    return '<div class="ratings">'+
+      '<div class="rate">'+
+        '<span class="rk">US&nbsp;News</span>'+
+        carValHtml+
+        '<span class="src">'+(carRank?escapeAttr(carRank):'overall')+'</span>'+
+      '</div>'+
+      '<div class="rate">'+
+        '<span class="rk">Edmunds</span>'+
+        edValHtml+
+        '<span class="src">'+(edScore==="—"?'not yet rated':'expert score')+'</span>'+
+      '</div>'+
+      '<div class="rate">'+
+        '<span class="rk">Dealer</span>'+
+        '<span class="val2"><span class="glyphs">'+starGlyphs(c.rating)+'</span> '+c.rating.toFixed(1)+'</span>'+
+        '<a class="src dname" href="'+maps+'" target="_blank" rel="noopener">'+escapeAttr(c.dealer)+' ('+c.count.toLocaleString()+')</a>'+
+      '</div>'+
+      '<div class="links">'+
+        '<a href="'+maps+'" target="_blank" rel="noopener">Map<span class="ar">↗</span></a>'+
+        '<a href="'+photos+'" target="_blank" rel="noopener">Photos<span class="ar">↗</span></a>'+
+        '<a href="'+escapeAttr(c.inv)+'" target="_blank" rel="noopener">Inventory<span class="ar">↗</span></a>'+
+      '</div></div>';
+  }
+
+  // offer toggle block (rendered when 2+ offers; also shows add/remove controls)
+  function offersBlock(c, s){
+    var results=c.offers.map(function(o){return compute(o,c.fees,s);});
+    var best=Infinity,bestIdx=-1;
+    results.forEach(function(r,i){ if(r.price>0 && r.outOfPocket<best){best=r.outOfPocket;bestIdx=i;} });
+
+    var multi=c.offers.length>1;
+    var html='<div class="offers">';
+    if(multi){
+      html+='<div class="offers-cap"><span>Pick one offer</span><span class="pick">cash back  vs  financing</span></div>';
+    } else {
+      html+='<div class="offers-cap"><span>This deal</span></div>';
+    }
+
+    c.offers.forEach(function(o,i){
+      var r=results[i], on=(i===c.active);
+      var tag;
+      if(multi && r.price>0 && i===bestIdx) tag='<div class="tag best">✓ Best · saves '+dollarsOnly(worstDelta(results,bestIdx))+'</div>';
+      else if(multi && r.price>0 && bestIdx>=0) tag='<div class="tag delta">+'+dollarsOnly(r.outOfPocket-best)+'</div>';
+      else tag='<div class="tag lbl">out of pocket</div>';
+      html+='<div class="offer'+(on?' on':'')+'" data-car="'+c.id+'" data-offer="'+i+'">'+
+        (multi?'<div class="radio"></div>':'')+
+        '<div class="meta"><div class="lbl">'+escapeAttr(offerLabel(o))+'</div><div class="terms">'+escapeAttr(offerTerms(o))+'</div></div>'+
+        '<div class="oop"><div class="amt">'+dollarsOnly(r.outOfPocket)+'</div>'+tag+'</div>'+
+      '</div>';
+    });
+
+    html+='<div class="offer-actions">';
+    html+='<button data-addoffer="'+c.id+'">+ Add alternate deal</button>';
+    if(multi) html+='<button class="rm" data-rmoffer="'+c.id+'">Remove this deal</button>';
+    html+='</div></div>';
+    return html;
+  }
+  // how much the best beats the next-best (for the "saves" figure)
+  function worstDelta(results, bestIdx){
+    var best=results[bestIdx].outOfPocket, next=Infinity;
+    results.forEach(function(r,i){ if(i!==bestIdx && r.price>0 && r.outOfPocket<next) next=r.outOfPocket; });
+    return next===Infinity?0:next-best;
+  }
+
+  var GLYPH='<svg class="glyph" viewBox="0 0 68 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+
+    '<path d="M4 34c0-2 1-3 3-3h2l5-12c1-2 3-4 6-4h26c2 0 4 1 5 3l6 13h2c2 0 3 1 3 3v5c0 1-1 2-2 2h-4" stroke="#f5a623" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M4 34v5c0 1 1 2 2 2h4" stroke="#f5a623" stroke-width="2.5" stroke-linecap="round"/>'+
+    '<path d="M17 31l4-10h24l5 10z" stroke="#7d8893" stroke-width="2" stroke-linejoin="round"/>'+
+    '<circle cx="20" cy="41" r="5" fill="#1b2026" stroke="#f5a623" stroke-width="2.5"/>'+
+    '<circle cx="48" cy="41" r="5" fill="#1b2026" stroke="#f5a623" stroke-width="2.5"/></svg>';
+
+  function field(id,scope,f,label,hint,val,kind){
+    var cls=kind==="pct"?"input-money pct":(kind==="plain"?"":"input-money");
+    var inp='<input type="text" data-scope="'+scope+'" data-f="'+f+'" data-id="'+id+'" value="'+escapeAttr(val)+'" inputmode="decimal">';
+    var box=kind==="plain"?inp:'<div class="'+cls+'">'+inp+'</div>';
+    return '<div class="field"><label>'+label+' <span class="hint">'+hint+'</span></label>'+box+'</div>';
+  }
+
+  function readout(r){
+    var ln=function(l,v,c){return '<div class="ln'+(c?' '+c:'')+'"><span>'+l+'</span><span>'+v+'</span></div>';};
+    var t=r.term>0?r.term+" mo":"cash";
+    var rebateLine=r.rebate>0?ln("Rebate applied","−"+dollarsOnly(r.rebate),"save"):"";
+    return '<div class="readout"><div class="otd-label">Out the door</div><div class="otd">'+money(r.otd)+'</div>'+
+      '<div class="lines">'+rebateLine+ln("Sales tax",dollarsOnly(r.tax))+ln("Amount financed",dollarsOnly(r.financed))+
+      ln("Monthly × "+t,dollarsOnly(r.monthly),"em")+ln("Total interest",dollarsOnly(r.interest))+
+      '<div class="divider"></div>'+ln("Out of pocket",dollarsOnly(r.outOfPocket),"tot")+'</div></div>';
+  }
+
+  function bestAcrossCars(s){
+    var best=Infinity,bestId=null,pricedCount=0;
+    cars.forEach(function(c){
+      var r=compute(c.offers[c.active],c.fees,s);
+      if(r.price>0){ pricedCount++; if(r.outOfPocket<best){best=r.outOfPocket;bestId=c.id;} }
+    });
+    return {bestId:pricedCount>1?bestId:null};
+  }
+
+  var HEART_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 20s-7-4.5-9.3-8.2C1 8.6 2.4 5.5 5.5 5.5c1.9 0 3.2 1.1 4.5 2.6 1.3-1.5 2.6-2.6 4.5-2.6 3.1 0 4.5 3.1 2.8 6.3C19 15.5 12 20 12 20z"/></svg>';
+
+  function render(){
+    var s=shared();
+    var view=buildView(s); currentView=view;
+    var bestId=bestIn(view);
+    carsEl.innerHTML="";
+    if(view.length===0){
+      var emp=document.createElement("div");
+      emp.className="emptyState";
+      emp.textContent=(filterMode==="favs")?"No favorites yet — tap a ♥ on any card.":"No cars match this filter.";
+      carsEl.appendChild(emp);
+    }
+    view.forEach(function(c){
+      var o=c.offers[c.active], r=compute(o,c.fees,s);
+      var isBest=(c.id===bestId);
+      var el=document.createElement("div");
+      el.className="car"+(isBest?" best":"")+(favs[c.id]?" fav-on":"");
+      el.innerHTML=
+        '<div class="stamp">Best out-of-pocket</div>'+
+        '<div class="car-top">'+
+          '<div class="car-head">'+GLYPH+
+            '<input type="text" data-scope="car" data-f="name" data-id="'+c.id+'" value="'+escapeAttr(c.name)+'" placeholder="Car / dealer">'+
+            '<button class="fav" data-fav="'+c.id+'" title="Favorite" aria-label="Favorite">'+HEART_SVG+'</button>'+
+            '<button class="del" data-del="'+c.id+'" title="Remove" aria-label="Remove car">×</button>'+
+          '</div>'+ dealerBlock(c)+
+        '</div>'+
+        '<div class="offers-host">'+offersBlock(c,s)+'</div>'+
+        '<div class="car-body">'+
+          field(c.id,"offer","price","Selling price","negotiated",o.price,false)+
+          '<div class="row2">'+
+            field(c.id,"offer","rebate","Cash rebate","reduces TX tax",o.rebate,false)+
+            field(c.id,"car","fees","Dealer fees","doc/inv",c.fees,false)+
+          '</div>'+
+          '<div class="row2">'+
+            field(c.id,"offer","apr","APR","%",o.apr,"pct")+
+            field(c.id,"offer","term","Term","months",o.term,"plain")+
+          '</div>'+
+          readout(r)+
+        '</div>';
+      carsEl.appendChild(el);
+    });
+
+    var add=document.createElement("button");
+    add.className="add-car";add.innerHTML='<span class="plus">+</span> Add a car';
+    add.addEventListener("click",function(){cars.push({id:"c"+(nextId++),name:"",fees:"399",active:0,threeRow:false,offers:[{price:"",rebate:"0",apr:"",term:"60"}]});render();});
+    carsEl.appendChild(add);
+    bind();
+    applyCompareFilter();
+    saveState();
+  }
+
+  function bind(){
+    carsEl.querySelectorAll("input[data-id]").forEach(function(inp){
+      inp.addEventListener("input",function(){
+        var id=inp.getAttribute("data-id"),f=inp.getAttribute("data-f"),scope=inp.getAttribute("data-scope");
+        var car=cars.filter(function(c){return c.id===id;})[0]; if(!car)return;
+        if(scope==="car") car[f]=inp.value; else car.offers[car.active][f]=inp.value;
+        liveUpdate();
+      });
+    });
+    carsEl.querySelectorAll(".offer[data-offer]").forEach(function(row){
+      row.addEventListener("click",function(){
+        var id=row.getAttribute("data-car"),idx=parseInt(row.getAttribute("data-offer"),10);
+        var car=cars.filter(function(c){return c.id===id;})[0]; if(!car)return;
+        car.active=idx; render();
+      });
+    });
+    carsEl.querySelectorAll("[data-addoffer]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var id=b.getAttribute("data-addoffer");
+        var car=cars.filter(function(c){return c.id===id;})[0]; if(!car)return;
+        var cur=car.offers[car.active];
+        // sensible alternate: if current has a rebate, propose a 0% no-rebate; else propose a rebate path
+        var alt = num(cur.rebate)>0
+          ? {price:cur.price,rebate:"0",apr:"0",term:cur.term}
+          : {price:cur.price,rebate:"1,000",apr:cur.apr,term:cur.term};
+        car.offers.push(alt); car.active=car.offers.length-1; render();
+      });
+    });
+    carsEl.querySelectorAll("[data-rmoffer]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var id=b.getAttribute("data-rmoffer");
+        var car=cars.filter(function(c){return c.id===id;})[0]; if(!car||car.offers.length<2)return;
+        car.offers.splice(car.active,1); car.active=0; render();
+      });
+    });
+    carsEl.querySelectorAll("[data-fav]").forEach(function(b){
+      b.addEventListener("click",function(e){
+        e.stopPropagation();
+        var id=b.getAttribute("data-fav");
+        if(favs[id])delete favs[id];else favs[id]=true;
+        updateFavBar();
+        saveState();
+        if(filterMode==="favs"){ render(); }
+        else { var card=b.closest(".car"); if(card)card.classList.toggle("fav-on",!!favs[id]); }
+      });
+    });
+    carsEl.querySelectorAll("[data-del]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var id=b.getAttribute("data-del");
+        cars=cars.filter(function(c){return c.id!==id;});
+        if(cars.length===0)cars.push({id:"c"+(nextId++),name:"",fees:"399",active:0,offers:[{price:"",rebate:"0",apr:"",term:"60"}]});
+        render();
+      });
+    });
+  }
+
+  // patch readouts + offer numbers in place (keeps focus while typing; no reorder)
+  function liveUpdate(){
+    var s=shared();
+    currentView.forEach(function(c){ var r=compute(c.offers[c.active],c.fees,s); c._oop=r.outOfPocket; c._price=activePrice(c); });
+    var bestId=bestIn(currentView);
+    var cards=carsEl.querySelectorAll(".car");
+    currentView.forEach(function(c,i){
+      var card=cards[i]; if(!card)return;
+      card.classList.toggle("best",c.id===bestId);
+      var host=card.querySelector(".offers-host"); if(host)host.innerHTML=offersBlock(c,s);
+      var r=compute(c.offers[c.active],c.fees,s);
+      var ro=card.querySelector(".readout"); if(ro)ro.outerHTML=readout(r);
+    });
+    rebindOffers();
+    saveState();
+  }
+  function rebindOffers(){
+    carsEl.querySelectorAll(".offer[data-offer]").forEach(function(row){
+      row.onclick=function(){
+        var id=row.getAttribute("data-car"),idx=parseInt(row.getAttribute("data-offer"),10);
+        var car=cars.filter(function(c){return c.id===id;})[0]; if(!car)return;
+        car.active=idx; render();
+      };
+    });
+    carsEl.querySelectorAll("[data-addoffer]").forEach(function(b){
+      b.onclick=function(){
+        var id=b.getAttribute("data-addoffer");
+        var car=cars.filter(function(c){return c.id===id;})[0]; if(!car)return;
+        var cur=car.offers[car.active];
+        var alt=num(cur.rebate)>0?{price:cur.price,rebate:"0",apr:"0",term:cur.term}:{price:cur.price,rebate:"1,000",apr:cur.apr,term:cur.term};
+        car.offers.push(alt);car.active=car.offers.length-1;render();
+      };
+    });
+    carsEl.querySelectorAll("[data-rmoffer]").forEach(function(b){
+      b.onclick=function(){
+        var id=b.getAttribute("data-rmoffer");
+        var car=cars.filter(function(c){return c.id===id;})[0]; if(!car||car.offers.length<2)return;
+        car.offers.splice(car.active,1);car.active=0;render();
+      };
+    });
+  }
+
+  ["tradeVal","tradePayoff","cashDown","taxRate","govFees"].forEach(function(idn){
+    document.getElementById(idn).addEventListener("input",liveUpdate);
+  });
+
+  // filter chips
+  document.querySelectorAll(".chip").forEach(function(ch){
+    ch.addEventListener("click",function(){
+      document.querySelectorAll(".chip").forEach(function(x){x.classList.remove("on");});
+      ch.classList.add("on");
+      filterMode=ch.getAttribute("data-filter");
+      render();
+    });
+  });
+  // sort
+  document.getElementById("sortSel").addEventListener("change",function(e){ sortBy=e.target.value; render(); });
+
+  // favorites bar
+  function carById(id){ return cars.filter(function(c){return c.id===id;})[0]; }
+  function favNameList(){
+    return Object.keys(favs).map(function(id){ var c=carById(id); return c?(c.name||"Unnamed"):null; }).filter(Boolean);
+  }
+  function updateFavBar(){
+    var names=favNameList();
+    document.getElementById("favCount").textContent=names.length;
+    var el=document.getElementById("favNames");
+    el.innerHTML=names.length?names.map(function(n){return '<b>'+escapeAttr(n)+'</b>';}).join(" · ")
+                             :'<span class="empty">tap a ♥ on any card to shortlist it</span>';
+  }
+  document.getElementById("favClear").addEventListener("click",function(){
+    favs={}; updateFavBar();
+    carsEl.querySelectorAll(".car.fav-on").forEach(function(c){c.classList.remove("fav-on");});
+    if(filterMode==="favs")render();
+  });
+  document.getElementById("favCopy").addEventListener("click",function(){
+    var btn=this, names=favNameList();
+    var text=names.length?("My SUV shortlist: "+names.join(", ")):"No picks yet";
+    var done=function(){ btn.textContent="Copied!"; btn.classList.add("copied"); setTimeout(function(){btn.textContent="Copy picks";btn.classList.remove("copied");},1500); };
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done,done); }
+    else { var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}document.body.removeChild(ta);done(); }
+  });
+
+  document.getElementById("resetAll").addEventListener("click",function(){
+    if(confirm("Reset the calculator? This wipes your saved edits and favorites and restores the seeded July 2026 data.")){ clearState(); location.reload(); }
+  });
+
+  loadState();
+  render();
+  updateFavBar();
+})();
+</script>
+</body>
+</html>
